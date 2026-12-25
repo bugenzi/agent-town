@@ -1,0 +1,36 @@
+name: agent-town
+
+services:
+  town:
+    build: .
+    image: agent-town:local
+    # Without this, `up` keeps starting the old image after the source has changed.
+    pull_policy: build
+    # Loopback only: the app serves private transcripts and has no sign-in.
+    ports:
+      - "127.0.0.1:4321:4321"
+    volumes:
+      # Only the transcripts: the rest of ~/.claude holds keys.
+      - ${HOME}/.claude/projects:/claude/projects:ro
+      - town-data:/data
+    environment:
+      HOST_HOME: ${HOME}
+      TZ: ${TZ:-UTC}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1500m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4321/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  town-data:
